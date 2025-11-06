@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Funding Pips Zero 5K - Complete Tool</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: #0f172a;
+    color: #f8fafc;
+    margin: 0;
+    padding: 40px 20px;
+  }
+  h1 {
+    color: #38bdf8;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 25px;
+    padding-top: 70px;
+  }
+  .tab {
+    background: #1e293b;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  .tab.active {
+    background: #38bdf8;
+    color: #000;
+    font-weight: bold;
+  }
+  .container {
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 14px;
+    max-width: 400px;
+    margin: auto;
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+  }
+  input {
+    padding: 10px;
+    width: 90%;
+    border-radius: 8px;
+    border: none;
+    text-align: center;
+    font-size: 16px;
+    margin-top: 10px;
+  }
+  button {
+    margin-top: 15px;
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+    color: black;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  button:hover { transform: scale(1.03); }
+  .result {
+    margin-top: 20px;
+    font-size: 16px;
+    background: rgba(255,255,255,0.05);
+    padding: 15px;
+    border-radius: 10px;
+  }
+  .bar {
+    height: 10px;
+    background: #334155;
+    border-radius: 10px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .fill {
+    height: 10px;
+    background: #38bdf8;
+    width: 0%;
+    transition: width 0.3s;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<!-- <h1>💼 Funding Pips Zero 5K Tools</h1> -->
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('consistency')">15% Consistency</div>
+  <div class="tab" onclick="switchTab('trailing')">5% Trailing Loss</div>
+</div>
+
+<!-- 15% CONSISTENCY TOOL -->
+<div id="consistency" class="container">
+  <p>💰 Enter your <b>total profit so far ($)</b>:</p>
+  <input type="number" id="totalProfit" placeholder="e.g. 500" oninput="updateConsistency()" />
+
+  <p>📈 Enter your <b>biggest profit day ($)</b>:</p>
+  <input type="number" id="biggestDay" placeholder="e.g. 120" oninput="updateConsistency()" />
+
+  <div class="result" id="consistencyResult"></div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+</div>
+
+<!-- 5% TRAILING LOSS TOOL -->
+<div id="trailing" class="container hidden">
+  <p>🏦 Enter <b>Account Size ($)</b>:</p>
+  <input type="number" id="accountSize" placeholder="e.g. 5000" />
+
+  <p>💵 Enter <b>Total Profit ($)</b>:</p>
+  <input type="number" id="profit" placeholder="e.g. 300" />
+
+  <p>💸 Enter <b>Planned Withdrawal ($)</b>:</p>
+  <input type="number" id="withdraw" placeholder="e.g. 200" />
+
+  <button onclick="calculateTrailing()">Check Safety</button>
+  <div class="result" id="trailingResult"></div>
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.container').forEach(c => c.classList.add('hidden'));
+  document.querySelector(`.tab[onclick*="${tab}"]`).classList.add('active');
+  document.getElementById(tab).classList.remove('hidden');
+}
+
+// === 15% CONSISTENCY ===
+function updateConsistency() {
+  const total = parseFloat(document.getElementById("totalProfit").value);
+  const day = parseFloat(document.getElementById("biggestDay").value);
+  const output = document.getElementById("consistencyResult");
+  const fill = document.getElementById("fill");
+
+  if (isNaN(total) || total <= 0) {
+    output.innerHTML = "Enter valid total profit.";
+    fill.style.width = "0%";
+    return;
+  }
+
+  const maxProfitPerDay = total * 0.15;
+  const dailyLoss = 150;
+  const totalLoss = 250;
+
+  let text = `
+    <p>💰 <b>Total Profit:</b> $${total.toFixed(2)}</p>
+    <p>✅ <b>Max Profit/Day (15% rule):</b> $${maxProfitPerDay.toFixed(2)}</p>
+    <p>⚠️ <b>Max Daily Loss:</b> $${dailyLoss}</p>
+    <p>🚫 <b>Max Total Drawdown:</b> $${totalLoss}</p>
+  `;
+
+  if (!isNaN(day) && day > 0) {
+    const percent = ((day / maxProfitPerDay) * 100).toFixed(1);
+    fill.style.width = Math.min(percent, 100) + "%";
+
+    if (day <= maxProfitPerDay) {
+      text += `<p style="color:#22c55e;">🟢 Your biggest day is ${percent}% of limit → <b>SAFE ✅</b></p>`;
+    } else {
+      const requiredTotal = day / 0.15;
+      const extraNeeded = requiredTotal - total;
+      text += `<p style="color:#ef4444;">🔴 Your biggest day is ${percent}% of limit → <b>FAIL ❌</b></p>`;
+      text += `<p>💡 Need <b>$${extraNeeded.toFixed(2)}</b> more total profit to pass consistency.</p>`;
+    }
+  }
+
+  output.innerHTML = text;
+}
+
+// === 5% TRAILING LOSS ===
+function calculateTrailing() {
+  const account = parseFloat(document.getElementById('accountSize').value);
+  const profit = parseFloat(document.getElementById('profit').value);
+  const withdraw = parseFloat(document.getElementById('withdraw').value);
+  const result = document.getElementById('trailingResult');
+
+  if (isNaN(account) || isNaN(profit) || isNaN(withdraw)) {
+    result.innerHTML = "⚠️ Please fill all fields.";
+    result.style.color = "#f87171";
+    return;
+  }
+
+  const totalBalance = account + profit;
+  const trailingLimit = totalBalance - (account * 0.05);
+  const balanceAfterWithdraw = totalBalance - withdraw;
+  const buffer = balanceAfterWithdraw - trailingLimit;
+
+  let message = `
+    <b>📊 Account Summary:</b><br>
+    Starting Balance: $${account.toFixed(2)}<br>
+    Total Profit: $${profit.toFixed(2)}<br>
+    Trailing Drawdown (5%): $${(account * 0.05).toFixed(2)}<br>
+    Trailing Line: $${trailingLimit.toFixed(2)}<br>
+    Balance After Withdraw: $${balanceAfterWithdraw.toFixed(2)}<br><br>
+  `;
+
+  if (buffer > 0) {
+    message += `✅ <span style="color:#4ade80;">Safe!</span> You can still lose up to <b>$${buffer.toFixed(2)}</b> before breach.`;
+  } else {
+    message += `❌ <span style="color:#f87171;">Danger!</span> You are below trailing line. Any loss = violation.`;
+  }
+
+  result.innerHTML = message;
+}
+</script>
+</body>
+</html>
